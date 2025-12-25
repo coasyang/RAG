@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RAG知识库问答机器人</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+        
+        .content {
+            padding: 40px;
+        }
+        
+        .section {
+            margin-bottom: 40px;
+        }
+        
+        .section h2 {
+            color: #333;
+            font-size: 1.5em;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+        
+        .endpoint-card {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .method-badge {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 5px 12px;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 0.9em;
+            margin-right: 10px;
+        }
+        
+        .url {
+            font-family: 'Courier New', monospace;
+            color: #667eea;
+            font-size: 1.1em;
+            font-weight: 600;
+        }
+        
+        .description {
+            color: #666;
+            margin-top: 10px;
+            line-height: 1.6;
+        }
+        
+        .code-block {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 20px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 15px 0;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            line-height: 1.5;
+        }
+        
+        .param-list {
+            list-style: none;
+            padding: 0;
+        }
+        
+        .param-list li {
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .param-list li:last-child {
+            border-bottom: none;
+        }
+        
+        .param-name {
+            font-family: 'Courier New', monospace;
+            color: #667eea;
+            font-weight: 600;
+        }
+        
+        .param-required {
+            color: #e74c3c;
+            font-size: 0.85em;
+            margin-left: 5px;
+        }
+        
+        .test-area {
+            background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%);
+            padding: 30px;
+            border-radius: 8px;
+            margin-top: 30px;
+        }
+        
+        .test-area h2 {
+            color: #2e7d32;
+            border-bottom-color: #4caf50;
+        }
+        
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        #questionInput {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        #questionInput:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .btn {
+            padding: 15px 30px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: background 0.3s;
+        }
+        
+        .btn:hover {
+            background: #5568d3;
+        }
+        
+        .btn:active {
+            transform: scale(0.98);
+        }
+        
+        #result {
+            margin-top: 20px;
+            padding: 20px;
+            background: white;
+            border-radius: 8px;
+            display: none;
+            animation: fadeIn 0.3s;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .result-header {
+            font-size: 1.2em;
+            font-weight: 600;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #eee;
+        }
+        
+        .result-item {
+            margin: 15px 0;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 6px;
+        }
+        
+        .result-label {
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 5px;
+        }
+        
+        .result-content {
+            color: #333;
+            line-height: 1.6;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+        }
+        
+        .error {
+            color: #e74c3c;
+            background: #ffebee;
+            padding: 15px;
+            border-radius: 6px;
+            border-left: 4px solid #e74c3c;
+        }
+        
+        .success {
+            color: #2e7d32;
+            background: #e8f5e9;
+            padding: 15px;
+            border-radius: 6px;
+            border-left: 4px solid #4caf50;
+        }
+        
+        .info-box {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 6px;
+            border-left: 4px solid #2196F3;
+            margin: 15px 0;
+        }
+        
+        .info-box strong {
+            color: #1976d2;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 RAG知识库问答机器人</h1>
+            <p>基于检索增强生成的知识库问答系统</p>
+            <p style="font-size: 0.9em; margin-top: 10px; opacity: 0.8;">版本 1.0.0</p>
+        </div>
+        
+        <div class="content">
+            <!-- API接口说明 -->
+            <div class="section">
+                <h2>📡 API接口</h2>
+                <div class="endpoint-card">
+                    <div>
+                        <span class="method-badge">POST</span>
+                        <span class="url">/api/query</span>
+                    </div>
+                    <div class="description">
+                        问答接口 - 用户输入问题，系统从知识库中检索相关信息并生成答案
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 请求格式 -->
+            <div class="section">
+                <h2>📝 请求格式</h2>
+                <div class="info-box">
+                    <strong>URL:</strong> <code>http://localhost:5000/api/query</code><br>
+                    <strong>Method:</strong> <code>POST</code><br>
+                    <strong>Headers:</strong> <code>Content-Type: application/json</code>
+                </div>
+                
+                <h3 style="margin-top: 20px; color: #555;">请求参数：</h3>
+                <ul class="param-list">
+                    <li>
+                        <span class="param-name">query</span>
+                        <span class="param-required">(必需)</span>
+                        <span style="color: #666;"> - 用户问题</span>
+                    </li>
+                    <li>
+                        <span class="param-name">top_k</span>
+                        <span style="color: #666;"> - 检索文档数量，默认3</span>
+                    </li>
+                    <li>
+                        <span class="param-name">top_n</span>
+                        <span style="color: #666;"> - 重排后保留数量，默认1</span>
+                    </li>
+                    <li>
+                        <span class="param-name">max_tokens</span>
+                        <span style="color: #666;"> - 最大生成token数，默认2048</span>
+                    </li>
+                    <li>
+                        <span class="param-name">temperature</span>
+                        <span style="color: #666;"> - 温度参数，默认0.7</span>
+                    </li>
+                </ul>
+                
+                <h3 style="margin-top: 20px; color: #555;">请求示例：</h3>
+                <div class="code-block">{
+  "query": "文档的主要内容是什么？",
+  "top_k": 3,
+  "top_n": 1
+}</div>
+            </div>
+            
+            <!-- 响应格式 -->
+            <div class="section">
+                <h2>📤 响应格式</h2>
+                <div class="code-block">{
+  "success": true,
+  "message": "查询成功",
+  "data": {
+    "query": "用户问题",
+    "answer": "生成的答案",
+    "source": {
+      "content": "来源文档片段（top-1）",
+      "source": "文档路径",
+      "metadata": {}
+    },
+    "confidence_score": 0.95,
+    "processing_time": 2.345
+  },
+  "timestamp": "2025-12-25T12:00:00"
+}</div>
+            </div>
+            
+            <!-- 工作流程 -->
+            <div class="section">
+                <h2>⚙️ 工作流程</h2>
+                <div class="info-box">
+                    <ol style="padding-left: 20px; line-height: 2;">
+                        <li><strong>向量化</strong> - 将用户问题转换为向量</li>
+                        <li><strong>检索</strong> - 在Milvus中检索top-k=3的相关文档</li>
+                        <li><strong>重排</strong> - 使用重排模型选择top-n=1的最佳文档</li>
+                        <li><strong>生成</strong> - 基于最佳文档生成答案</li>
+                        <li><strong>返回</strong> - 返回答案和来源文档片段</li>
+                    </ol>
+                </div>
+            </div>
+            
+            <!-- 在线测试 -->
+            <div class="test-area">
+                <h2>🧪 在线测试</h2>
+                <p style="color: #666; margin-bottom: 20px;">在下方输入框中输入问题，点击"提问"按钮进行测试</p>
+                
+                <div class="input-group">
+                    <input 
+                        type="text" 
+                        id="questionInput" 
+                        placeholder="请输入你的问题，例如：文档的主要内容是什么？"
+                        value="文档的主要内容是什么？"
+                    >
+                    <button class="btn" onclick="testQuery()">提问</button>
+                </div>
+                
+                <div id="result"></div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // 获取API基础URL（如果HTML文件在static目录，需要调整）
+        const API_BASE_URL = window.location.origin;
+        
+        async function testQuery() {
+            const question = document.getElementById('questionInput').value.trim();
+            const resultDiv = document.getElementById('result');
+            
+            if (!question) {
+                resultDiv.style.display = 'block';
+                resultDiv.innerHTML = '<div class="error">请输入问题</div>';
+                return;
+            }
+            
+            resultDiv.style.display = 'block';
+            resultDiv.innerHTML = '<div class="loading">⏳ 正在查询，请稍候...</div>';
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/query`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        query: question,
+                        top_k: 3,
+                        top_n: 1
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    let html = '<div class="success">';
+                    html += '<div class="result-header">✅ 查询成功</div>';
+                    html += '<div class="result-item">';
+                    html += '<div class="result-label">问题：</div>';
+                    html += `<div class="result-content">${escapeHtml(result.data.query)}</div>`;
+                    html += '</div>';
+                    
+                    html += '<div class="result-item">';
+                    html += '<div class="result-label">答案：</div>';
+                    html += `<div class="result-content">${escapeHtml(result.data.answer)}</div>`;
+                    html += '</div>';
+                    
+                    if (result.data.source) {
+                        html += '<div class="result-item">';
+                        html += '<div class="result-label">来源文档：</div>';
+                        html += `<div class="result-content"><strong>${escapeHtml(result.data.source.source)}</strong></div>`;
+                        html += '</div>';
+                        
+                        html += '<div class="result-item">';
+                        html += '<div class="result-label">来源内容片段：</div>';
+                        const content = result.data.source.content.length > 300 
+                            ? result.data.source.content.substring(0, 300) + '...' 
+                            : result.data.source.content;
+                        html += `<div class="result-content" style="font-style: italic; color: #666;">${escapeHtml(content)}</div>`;
+                        html += '</div>';
+                    }
+                    
+                    html += '<div class="result-item">';
+                    html += '<div class="result-label">置信度：</div>';
+                    html += `<div class="result-content"><strong style="color: #4caf50;">${result.data.confidence_score.toFixed(3)}</strong></div>`;
+                    html += '</div>';
+                    
+                    html += '<div class="result-item">';
+                    html += '<div class="result-label">处理时间：</div>';
+                    html += `<div class="result-content">${result.data.processing_time} 秒</div>`;
+                    html += '</div>';
+                    
+                    html += '</div>';
+                    resultDiv.innerHTML = html;
+                } else {
+                    resultDiv.innerHTML = `
+                        <div class="error">
+                            <div class="result-header">❌ 查询失败</div>
+                            <div class="result-content">${escapeHtml(result.message || '未知错误')}</div>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="error">
+                        <div class="result-header">❌ 网络错误</div>
+                        <div class="result-content">${escapeHtml(error.message)}</div>
+                        <div style="margin-top: 10px; font-size: 0.9em; color: #666;">
+                            请确保API服务正在运行：<code>python app.py</code>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+        
+        // HTML转义函数
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        // 支持回车键提交
+        document.getElementById('questionInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                testQuery();
+            }
+        });
+        
+        // 页面加载时聚焦输入框
+        window.addEventListener('load', function() {
+            document.getElementById('questionInput').focus();
+        });
+    </script>
+</body>
+</html>
+
